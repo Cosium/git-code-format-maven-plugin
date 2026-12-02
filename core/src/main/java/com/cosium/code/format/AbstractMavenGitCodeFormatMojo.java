@@ -57,8 +57,12 @@ public abstract class AbstractMavenGitCodeFormatMojo extends AbstractMojo {
     return gitRepository;
   }
 
+  /**
+   * The POM the project was built from. Another plugin may set the project file to a POM it
+   * generated, such as a flattened one, but leaves the POM file of the model.
+   */
   protected final Path pomFile() {
-    return currentProject.getFile().toPath();
+    return currentProject.getModel().getPomFile().toPath();
   }
 
   protected final Path baseDir() {
