@@ -9,10 +9,8 @@ import java.nio.file.Path;
 import java.nio.file.PathMatcher;
 import java.nio.file.SimpleFileVisitor;
 import java.nio.file.attribute.BasicFileAttributes;
-import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Set;
+import java.util.function.Predicate;
 import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugin.MojoFailureException;
 import org.apache.maven.plugins.annotations.Parameter;
@@ -31,46 +29,45 @@ public abstract class AbstractFormatMojo extends AbstractModuleMavenGitCodeForma
     getLog().debug("Using pattern '" + pattern + "'");
     PathMatcher pathMatcher = FileSystems.getDefault().getPathMatcher("glob:" + globPattern);
 
-    Set<Path> files = new LinkedHashSet<>();
-    for (Path sourceDir : sourceDirs()) {
-      listFiles(sourceDir).stream().filter(pathMatcher::matches).forEach(files::add);
-    }
-    for (FileGlobPattern fileGlobPattern : buildAdditionallyFormattedFileGlobPatterns()) {
-      listFiles(fileGlobPattern.resolveSearchRoot()).stream()
-          .filter(fileGlobPattern::matches)
-          .filter(pathMatcher::matches)
-          .forEach(files::add);
+    CodeFormatters codeFormatters = collectCodeFormatters();
+    List<Path> sourceDirs = sourceDirs();
+    for (Path sourceDir : sourceDirs) {
+      walk(codeFormatters, sourceDir, pathMatcher::matches);
     }
 
-    CodeFormatters codeFormatters = collectCodeFormatters();
-    for (Path file : files) {
-      process(codeFormatters, file);
+    FileGlobPatterns additionallyFormattedFileGlobPatterns =
+        buildAdditionallyFormattedFileGlobPatterns();
+    Predicate<Path> outsideSourceDirs = path -> sourceDirs.stream().noneMatch(path::startsWith);
+    Predicate<Path> additionallyFormatted =
+        outsideSourceDirs
+            .and(additionallyFormattedFileGlobPatterns::matches)
+            .and(pathMatcher::matches);
+    for (Path searchRoot : additionallyFormattedFileGlobPatterns.resolveSearchRoots()) {
+      walk(codeFormatters, searchRoot, additionallyFormatted);
     }
   }
 
-  /**
-   * @return The files under the provided directory, except those of the build directory
-   */
-  private List<Path> listFiles(Path directory) throws MojoExecutionException {
+  private void walk(CodeFormatters codeFormatters, Path directoryToWalk, Predicate<Path> filter)
+      throws MojoExecutionException, MojoFailureException {
     Path targetDir = targetDir();
-    List<Path> files = new ArrayList<>();
     try {
       Files.walkFileTree(
-          directory,
+          directoryToWalk,
           new SimpleFileVisitor<Path>() {
 
             @Override
-            public FileVisitResult preVisitDirectory(
-                Path visitedDirectory, BasicFileAttributes attrs) {
-              if (visitedDirectory.startsWith(targetDir)) {
-                return FileVisitResult.SKIP_SUBTREE;
-              }
-              return FileVisitResult.CONTINUE;
-            }
-
-            @Override
             public FileVisitResult visitFile(Path path, BasicFileAttributes attrs) {
-              files.add(path);
+              if (path.startsWith(targetDir)) {
+                return FileVisitResult.CONTINUE;
+              }
+              if (!filter.test(path)) {
+                return FileVisitResult.CONTINUE;
+              }
+              try {
+                process(codeFormatters, path);
+              } catch (MojoExecutionException | MojoFailureException e) {
+                throw new MavenGitCodeFormatException(e);
+              }
               return FileVisitResult.CONTINUE;
             }
 
@@ -79,10 +76,19 @@ public abstract class AbstractFormatMojo extends AbstractModuleMavenGitCodeForma
               return FileVisitResult.CONTINUE;
             }
           });
+
     } catch (IOException e) {
       throw new MojoExecutionException(e.getMessage(), e);
+    } catch (Exception e) {
+      Throwable cause = e.getCause();
+      if (cause instanceof MojoExecutionException) {
+        throw (MojoExecutionException) cause;
+      }
+      if (cause instanceof MojoFailureException) {
+        throw (MojoFailureException) cause;
+      }
+      throw e;
     }
-    return files;
   }
 
   protected abstract void process(CodeFormatters codeFormatters, Path path) throws MojoExecutionException, MojoFailureException;

@@ -59,13 +59,11 @@ public abstract class AbstractModuleMavenGitCodeFormatMojo extends AbstractMaven
     return true;
   }
 
-  protected final List<FileGlobPattern> buildAdditionallyFormattedFileGlobPatterns() {
+  protected final FileGlobPatterns buildAdditionallyFormattedFileGlobPatterns() {
     if (additionallyFormattedFileGlobPatterns == null) {
-      return List.of();
+      return new FileGlobPatterns(baseDir(), List.of());
     }
-    return additionallyFormattedFileGlobPatterns.stream()
-        .map(pattern -> new FileGlobPattern(baseDir(), pattern))
-        .toList();
+    return new FileGlobPatterns(baseDir(), additionallyFormattedFileGlobPatterns);
   }
 
   @Override
