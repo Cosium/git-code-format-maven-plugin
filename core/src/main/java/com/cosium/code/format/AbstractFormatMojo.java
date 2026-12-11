@@ -35,6 +35,12 @@ public abstract class AbstractFormatMojo extends AbstractModuleMavenGitCodeForma
     for (Path sourceDir : sourceDirs()) {
       listFiles(sourceDir).stream().filter(pathMatcher::matches).forEach(files::add);
     }
+    for (FileGlobPattern fileGlobPattern : buildAdditionallyFormattedFileGlobPatterns()) {
+      listFiles(fileGlobPattern.resolveSearchRoot()).stream()
+          .filter(fileGlobPattern::matches)
+          .filter(pathMatcher::matches)
+          .forEach(files::add);
+    }
 
     CodeFormatters codeFormatters = collectCodeFormatters();
     for (Path file : files) {

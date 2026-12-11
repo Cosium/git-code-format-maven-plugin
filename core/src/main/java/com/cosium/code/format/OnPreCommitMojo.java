@@ -3,6 +3,7 @@ package com.cosium.code.format;
 import com.cosium.code.format.git.GitStagedFiles;
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.List;
 import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugin.MojoFailureException;
 import org.apache.maven.plugins.annotations.LifecyclePhase;
@@ -40,7 +41,12 @@ public class OnPreCommitMojo extends AbstractModuleMavenGitCodeFormatMojo {
       // Left to false when the option is off, sparing the scan of the repository it costs.
       boolean doFailOnEmptyCommit = failOnEmptyCommit && !isNextCommitEmpty(repository);
 
-      GitStagedFiles.read(getLog(), repository, this::isFormattable)
+      List<FileGlobPattern> additionallyFormattedFileGlobPatterns =
+          buildAdditionallyFormattedFileGlobPatterns();
+      GitStagedFiles.read(
+              getLog(),
+              repository,
+              path -> isFormattable(path, additionallyFormattedFileGlobPatterns))
           .format(collectCodeFormatters());
 
       raiseEmptyCommitError = doFailOnEmptyCommit && isNextCommitEmpty(repository);
@@ -68,7 +74,13 @@ public class OnPreCommitMojo extends AbstractModuleMavenGitCodeFormatMojo {
     return GitStagedFiles.read(getLog(), repository, path -> true).isEmpty();
   }
 
-  private boolean isFormattable(Path path) {
-    return sourceDirs().stream().anyMatch(path::startsWith);
+  private boolean isFormattable(
+      Path path, List<FileGlobPattern> additionallyFormattedFileGlobPatterns) {
+
+    if (sourceDirs().stream().anyMatch(path::startsWith)) {
+      return true;
+    }
+    return additionallyFormattedFileGlobPatterns.stream()
+        .anyMatch(fileGlobPattern -> fileGlobPattern.matches(path));
   }
 }

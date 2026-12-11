@@ -68,6 +68,28 @@ mvn git-code-format:format-code -Dgcf.globPattern=**/*
 mvn git-code-format:validate-code-format -Dgcf.globPattern=**/*
 ```
 
+# Files formatted outside the source roots
+
+By default, only the files of the compile and test source roots (e.g. `src/main/java` and
+`src/test/java`) are formatted and validated. To format other files of a module as well, list glob
+patterns matching their path relative to the module base directory:
+
+```xml
+      <configuration>
+        <additionallyFormattedFileGlobPatterns>
+          <additionallyFormattedFileGlobPattern>src/main/resources/i18n/**/*.json</additionallyFormattedFileGlobPattern>
+        </additionallyFormattedFileGlobPatterns>
+      </configuration>
+```
+
+The files matching a pattern are formatted by the pre-commit hook and by `format-code`, and
+validated by `validate-code-format`, like those of the source roots. The files of the build
+directory (`target`) are left out. `gcf.globPattern` still restricts what the manual goals
+process: `-Dgcf.globPattern=**/*.java` leaves those files out.
+
+Keep the leading directories of a pattern free of glob special characters where possible: the
+goals only walk the directory they name, e.g. `src/main/resources/i18n` above.
+
 # Google Java Format
 
 ## Google Java Format options
@@ -143,6 +165,9 @@ objects and arrays are written `{}` and `[]`, and the file ends with a line feed
 duplicate names and number literals stay as written. String escapes are rewritten to the minimal
 JSON escaping (e.g. `"\u00e9"` becomes `"é"`). The whole file is formatted, even when only some of
 its lines are staged. A file that is not valid JSON (comments included) fails the formatting.
+
+JSON files, such as translation files, often live outside the source roots: declare them as
+[files formatted outside the source roots](#files-formatted-outside-the-source-roots).
 
 # Custom code formatter
 

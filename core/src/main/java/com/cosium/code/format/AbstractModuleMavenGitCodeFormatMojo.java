@@ -23,6 +23,12 @@ public abstract class AbstractModuleMavenGitCodeFormatMojo extends AbstractMaven
   private List<String> excludedModules;
 
   /**
+   * Glob patterns of files to format in addition to the files of the compile and test source roots,
+   * relative to the module base directory. e.g. {@code src/main/resources/i18n/*.json}
+   */
+  @Parameter private List<String> additionallyFormattedFileGlobPatterns;
+
+  /**
    * @return True if the goal is enabled for the current module
    */
   private boolean isEnabled() {
@@ -49,6 +55,15 @@ public abstract class AbstractModuleMavenGitCodeFormatMojo extends AbstractMaven
 
     getLog().debug("Goal enabled");
     return true;
+  }
+
+  protected final List<FileGlobPattern> buildAdditionallyFormattedFileGlobPatterns() {
+    if (additionallyFormattedFileGlobPatterns == null) {
+      return List.of();
+    }
+    return additionallyFormattedFileGlobPatterns.stream()
+        .map(pattern -> new FileGlobPattern(baseDir(), pattern))
+        .toList();
   }
 
   @Override
