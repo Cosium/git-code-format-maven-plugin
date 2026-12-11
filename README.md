@@ -179,7 +179,7 @@ The plugin allows you to tweak Google Java Format options :
 
 # JSON
 
-To format `*.json` files, declare the `json-formatter` dependency next to (or instead of) `google-java-format`:
+To format `*.json` files, declare the `json-format` dependency next to (or instead of) `google-java-format`:
 
 ```xml
 <build>
@@ -194,7 +194,7 @@ To format `*.json` files, declare the `json-formatter` dependency next to (or in
       <dependencies>
         <dependency>
           <groupId>com.cosium.code</groupId>
-          <artifactId>json-formatter</artifactId>
+          <artifactId>json-format</artifactId>
           <version>${git-code-format-maven-plugin.version}</version>
         </dependency>
       </dependencies>

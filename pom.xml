@@ -36,7 +36,7 @@
     <module>spi</module>
     <module>core</module>
     <module>google-java-format</module>
-    <module>json-formatter</module>
+    <module>json-format</module>
   </modules>
 
   <dependencyManagement>
