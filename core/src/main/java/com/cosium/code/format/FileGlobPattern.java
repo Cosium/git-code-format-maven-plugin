@@ -33,6 +33,16 @@ final class FileGlobPattern {
   }
 
   /**
+   * For example, with the base directory {@code /project}:
+   *
+   * <ul>
+   *   <li>{@code backend/src/main/{resources,assets}/i18n/fr-FR.json} gives {@code
+   *       /project/backend/src/main}, as {@code {resources,assets}} is the first segment holding a
+   *       glob special character
+   *   <li>{@code backend/i18n/*.json} gives {@code /project/backend/i18n}, as only the file name
+   *       holds one
+   * </ul>
+   *
    * @return The deepest directory holding every file this pattern can match: the base directory
    *     resolved with the leading directory segments of the pattern that hold no glob special
    *     character.
