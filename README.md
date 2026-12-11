@@ -70,9 +70,8 @@ mvn git-code-format:validate-code-format -Dgcf.globPattern=**/*
 
 # Files formatted outside the source roots
 
-By default, only the files of the compile and test source roots (e.g. `src/main/java` and
-`src/test/java`) are formatted and validated. To format other files as well, list glob patterns
-matching them:
+By default, only the files of the compile and test source roots (e.g. `src/main/java`) are
+formatted. To format other files as well, list glob patterns in the root pom.xml:
 
 ```xml
       <configuration>
@@ -83,36 +82,62 @@ matching them:
       </configuration>
 ```
 
-Like the rest of the plugin configuration, the patterns declared in the root pom.xml are inherited
-by every module, and the goals run in each of them. Each module resolves a pattern against its own
-base directory. In the root module, whose base directory is the root of the project, the patterns
-above match the files of the `backend` and `frontend` directories. In the `backend` module, they
-point to directories that do not exist and match nothing. Writing every pattern relative to the
-root of the project, in the root pom.xml, is therefore enough, unless `includedModules` or
-`excludedModules` is set: the goals are then disabled in the root module, and each pattern has to
-be written relative to the module holding its files.
+In a project made of a `backend` and a `frontend` module:
 
-The files matching a pattern are formatted by the pre-commit hook and by `format-code`, and
-validated by `validate-code-format`, like those of the source roots. The files of the module build
-directory (`target`) are left out. `gcf.globPattern` still restricts what the manual goals
-process: `-Dgcf.globPattern=**/*.java` leaves those files out.
+```mermaid
+flowchart LR
+  project["project/
+  pom.xml, declaring the patterns"]
+  backend["backend/
+  module"]
+  frontend["frontend/
+  module"]
+  greeter["src/main/java/Greeter.java
+  formatted by the backend module:
+  in a source root"]
+  backendFr["src/main/resources/i18n/fr-FR.json
+  formatted by the root module:
+  matches backend/src/main/resources/i18n/*.json"]
+  application["src/main/resources/application.json
+  left alone"]
+  frontendFr["src/app/i18n/fr-FR.json
+  formatted by the root module:
+  matches frontend/src/app/i18n/*.json"]
+  packageJson["package.json
+  left alone"]
+  nodeModules["node_modules/
+  never walked"]
 
-The patterns can also be passed as the `gcf.additionallyFormattedFileGlobPatterns` property,
-separated by commas, e.g. for a single run of `format-code`:
+  project --> backend
+  project --> frontend
+  backend --> greeter
+  backend --> backendFr
+  backend --> application
+  frontend --> frontendFr
+  frontend --> packageJson
+  frontend --> nodeModules
 
-```console
-mvn git-code-format:format-code -Dgcf.additionallyFormattedFileGlobPatterns=docs/*.json,docs/*.yaml
+  classDef formatted fill:#d4edda,stroke:#28a745,color:#155724
+  classDef leftAlone fill:#f8f9fa,stroke:#adb5bd,color:#6c757d
+  class greeter,backendFr,frontendFr formatted
+  class application,packageJson,nodeModules leftAlone
 ```
 
-Maven splits the property value on every comma, braces included: write `docs/*.json,docs/*.yaml`
-rather than `docs/*.{json,yaml}`. A value declared in the plugin configuration of the pom.xml
-takes precedence over the property.
-
-`format-code` and `validate-code-format` walk only the directory named by the leading segments of
-a pattern that hold no glob special character, e.g. `backend/src/main/resources/i18n` above. Name
-that directory: a pattern starting with a glob special character, such as `**/*.json`, makes every
-module walk all its files, which in the root module means the whole project, `node_modules` and
-other modules included.
+- Every module inherits the patterns and resolves them against its own directory. Only the root
+  module finds the files above; in `backend` and `frontend`, the patterns name directories that do
+  not exist. When `includedModules` or `excludedModules` is set, the root module is skipped: write
+  each pattern relative to the module holding its files instead.
+- The matching files go through the pre-commit hook, `format-code` and `validate-code-format`,
+  like those of the source roots. `gcf.globPattern` still narrows the manual goals.
+- The manual goals only walk the leading directories of a pattern that hold no glob special
+  character, e.g. `backend/src/main/resources/i18n`. Start a pattern with such a directory: a
+  pattern like `**/*.json` makes the root module walk the whole project, `node_modules` included.
+- The patterns can also be passed as a comma separated property, which the pom.xml configuration
+  overrides. Maven splits on every comma, so write `docs/*.json,docs/*.yaml` rather than
+  `docs/*.{json,yaml}`:
+  ```console
+  mvn git-code-format:format-code -Dgcf.additionallyFormattedFileGlobPatterns=docs/*.json,docs/*.yaml
+  ```
 
 # Google Java Format
 
