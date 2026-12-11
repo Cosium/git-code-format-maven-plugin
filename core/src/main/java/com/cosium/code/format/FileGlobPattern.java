@@ -33,7 +33,13 @@ final class FileGlobPattern {
   }
 
   /**
-   * For example, with the base directory {@code /project}:
+   * A glob pattern can only tell whether a path matches, not list the matching files. Searching
+   * this directory instead of the base directory finds the same matches while leaving out the rest
+   * of the base directory, which may hold far more files: when the base directory is a whole
+   * project, its {@code .git} or {@code node_modules} directories for instance. When the pattern
+   * names a directory that does not exist, there is nothing to search at all.
+   *
+   * <p>For example, with the base directory {@code /project}:
    *
    * <ul>
    *   <li>{@code backend/src/main/{resources,assets}/i18n/fr-FR.json} gives {@code
