@@ -6,6 +6,10 @@
   <artifactId>additionally-formatted-files</artifactId>
   <version>1.00-SNAPSHOT</version>
 
+  <properties>
+    <gcf.additionallyFormattedFileGlobPatterns>src/main/resources/translations/*.json</gcf.additionallyFormattedFileGlobPatterns>
+  </properties>
+
   <build>
     <plugins>
       <plugin>
@@ -27,9 +31,6 @@
           </dependency>
         </dependencies>
         <configuration>
-          <additionallyFormattedFileGlobPatterns>
-            <additionallyFormattedFileGlobPattern>src/main/resources/translations/*.json</additionallyFormattedFileGlobPattern>
-          </additionallyFormattedFileGlobPatterns>
           <propertiesToAdd>
             <prop>-X</prop>
           </propertiesToAdd>

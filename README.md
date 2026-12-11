@@ -97,6 +97,17 @@ validated by `validate-code-format`, like those of the source roots. The files o
 directory (`target`) are left out. `gcf.globPattern` still restricts what the manual goals
 process: `-Dgcf.globPattern=**/*.java` leaves those files out.
 
+The patterns can also be passed as the `gcf.additionallyFormattedFileGlobPatterns` property,
+separated by commas, e.g. for a single run of `format-code`:
+
+```console
+mvn git-code-format:format-code -Dgcf.additionallyFormattedFileGlobPatterns=docs/*.json,docs/*.yaml
+```
+
+Maven splits the property value on every comma, braces included: write `docs/*.json,docs/*.yaml`
+rather than `docs/*.{json,yaml}`. A value declared in the plugin configuration of the pom.xml
+takes precedence over the property.
+
 `format-code` and `validate-code-format` walk only the directory named by the leading segments of
 a pattern that hold no glob special character, e.g. `backend/src/main/resources/i18n` above. Name
 that directory: a pattern starting with a glob special character, such as `**/*.json`, makes every

@@ -83,6 +83,23 @@ public class AdditionallyFormattedFilesTest extends AbstractTest {
     assertThat(sha1("src/main/resources/translations/fr-FR.json")).isEqualTo(translationChecksum);
   }
 
+  @MavenPluginTest
+  @DisplayName(
+      "GIVEN comma separated glob patterns passed on the command line WHEN format code THEN the"
+          + " files matching any of them should be formatted")
+  public void test4() throws Exception {
+    mavenExecution()
+        .withCliOptions(
+            goalCliOption("format-code"),
+            "-Dgcf.additionallyFormattedFileGlobPatterns="
+                + "src/main/resources/*.json,src/main/resources/translations/*.json")
+        .execute()
+        .assertErrorFreeLog();
+
+    assertMatchExpected("src/main/resources/other.json");
+    assertMatchExpected("src/main/resources/translations/fr-FR.json");
+  }
+
   private MavenExecution mavenExecution() {
     return buildMavenExecution(projectRoot());
   }
