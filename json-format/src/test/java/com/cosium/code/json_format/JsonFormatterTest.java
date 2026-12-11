@@ -1,4 +1,4 @@
-package com.cosium.code.json_formatter;
+package com.cosium.code.json_format;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

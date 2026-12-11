@@ -1,4 +1,4 @@
-package com.cosium.code.json_formatter;
+package com.cosium.code.json_format;
 
 import static java.util.Objects.requireNonNull;
 

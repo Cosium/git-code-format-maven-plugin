@@ -1,4 +1,4 @@
-package com.cosium.code.json_formatter;
+package com.cosium.code.json_format;
 
 import com.cosium.code.format_spi.CodeFormatter;
 import com.cosium.code.format_spi.CodeFormatterConfiguration;
