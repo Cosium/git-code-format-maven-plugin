@@ -71,24 +71,37 @@ mvn git-code-format:validate-code-format -Dgcf.globPattern=**/*
 # Files formatted outside the source roots
 
 By default, only the files of the compile and test source roots (e.g. `src/main/java` and
-`src/test/java`) are formatted and validated. To format other files of a module as well, list glob
-patterns matching their path relative to the module base directory:
+`src/test/java`) are formatted and validated. To format other files as well, list glob patterns
+matching them:
 
 ```xml
       <configuration>
         <additionallyFormattedFileGlobPatterns>
-          <additionallyFormattedFileGlobPattern>src/main/resources/i18n/**/*.json</additionallyFormattedFileGlobPattern>
+          <additionallyFormattedFileGlobPattern>backend/src/main/resources/i18n/*.json</additionallyFormattedFileGlobPattern>
+          <additionallyFormattedFileGlobPattern>frontend/src/app/i18n/*.json</additionallyFormattedFileGlobPattern>
         </additionallyFormattedFileGlobPatterns>
       </configuration>
 ```
 
+Like the rest of the plugin configuration, the patterns declared in the root pom.xml are inherited
+by every module, and the goals run in each of them. Each module resolves a pattern against its own
+base directory. In the root module, whose base directory is the root of the project, the patterns
+above match the files of the `backend` and `frontend` directories. In the `backend` module, they
+point to directories that do not exist and match nothing. Writing every pattern relative to the
+root of the project, in the root pom.xml, is therefore enough, unless `includedModules` or
+`excludedModules` is set: the goals are then disabled in the root module, and each pattern has to
+be written relative to the module holding its files.
+
 The files matching a pattern are formatted by the pre-commit hook and by `format-code`, and
-validated by `validate-code-format`, like those of the source roots. The files of the build
+validated by `validate-code-format`, like those of the source roots. The files of the module build
 directory (`target`) are left out. `gcf.globPattern` still restricts what the manual goals
 process: `-Dgcf.globPattern=**/*.java` leaves those files out.
 
-Keep the leading directories of a pattern free of glob special characters where possible: the
-goals only walk the directory they name, e.g. `src/main/resources/i18n` above.
+`format-code` and `validate-code-format` walk only the directory named by the leading segments of
+a pattern that hold no glob special character, e.g. `backend/src/main/resources/i18n` above. Name
+that directory: a pattern starting with a glob special character, such as `**/*.json`, makes every
+module walk all its files, which in the root module means the whole project, `node_modules` and
+other modules included.
 
 # Google Java Format
 

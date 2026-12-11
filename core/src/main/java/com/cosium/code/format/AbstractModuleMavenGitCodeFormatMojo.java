@@ -23,8 +23,10 @@ public abstract class AbstractModuleMavenGitCodeFormatMojo extends AbstractMaven
   private List<String> excludedModules;
 
   /**
-   * Glob patterns of files to format in addition to the files of the compile and test source roots,
-   * relative to the module base directory. e.g. {@code src/main/resources/i18n/*.json}
+   * Glob patterns of files to format in addition to the files of the compile and test source roots.
+   * Each module resolves them against its own base directory: declared in the root pom, a pattern
+   * relative to the project root, e.g. {@code backend/src/main/resources/i18n/*.json}, matches in
+   * the root module, while in the other modules it usually names a directory that does not exist.
    */
   @Parameter private List<String> additionallyFormattedFileGlobPatterns;
 
