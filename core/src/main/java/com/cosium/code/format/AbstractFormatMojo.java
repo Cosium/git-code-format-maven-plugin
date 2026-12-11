@@ -9,6 +9,10 @@ import java.nio.file.Path;
 import java.nio.file.PathMatcher;
 import java.nio.file.SimpleFileVisitor;
 import java.nio.file.attribute.BasicFileAttributes;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
 import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugin.MojoFailureException;
 import org.apache.maven.plugins.annotations.Parameter;
@@ -27,33 +31,40 @@ public abstract class AbstractFormatMojo extends AbstractModuleMavenGitCodeForma
     getLog().debug("Using pattern '" + pattern + "'");
     PathMatcher pathMatcher = FileSystems.getDefault().getPathMatcher("glob:" + globPattern);
 
-    CodeFormatters codeFormatters = collectCodeFormatters();
+    Set<Path> files = new LinkedHashSet<>();
     for (Path sourceDir : sourceDirs()) {
-      walk(codeFormatters, sourceDir, pathMatcher);
+      listFiles(sourceDir).stream().filter(pathMatcher::matches).forEach(files::add);
+    }
+
+    CodeFormatters codeFormatters = collectCodeFormatters();
+    for (Path file : files) {
+      process(codeFormatters, file);
     }
   }
 
-  private void walk(CodeFormatters codeFormatters, Path directoryToWalk, PathMatcher pathMatcher)
-      throws MojoExecutionException, MojoFailureException {
+  /**
+   * @return The files under the provided directory, except those of the build directory
+   */
+  private List<Path> listFiles(Path directory) throws MojoExecutionException {
     Path targetDir = targetDir();
+    List<Path> files = new ArrayList<>();
     try {
       Files.walkFileTree(
-          directoryToWalk,
+          directory,
           new SimpleFileVisitor<Path>() {
 
             @Override
+            public FileVisitResult preVisitDirectory(
+                Path visitedDirectory, BasicFileAttributes attrs) {
+              if (visitedDirectory.startsWith(targetDir)) {
+                return FileVisitResult.SKIP_SUBTREE;
+              }
+              return FileVisitResult.CONTINUE;
+            }
+
+            @Override
             public FileVisitResult visitFile(Path path, BasicFileAttributes attrs) {
-              if (path.startsWith(targetDir)) {
-                return FileVisitResult.CONTINUE;
-              }
-              if (!pathMatcher.matches(path)) {
-                return FileVisitResult.CONTINUE;
-              }
-              try {
-                process(codeFormatters, path);
-              } catch (MojoExecutionException | MojoFailureException e) {
-                throw new MavenGitCodeFormatException(e);
-              }
+              files.add(path);
               return FileVisitResult.CONTINUE;
             }
 
@@ -62,19 +73,10 @@ public abstract class AbstractFormatMojo extends AbstractModuleMavenGitCodeForma
               return FileVisitResult.CONTINUE;
             }
           });
-
     } catch (IOException e) {
       throw new MojoExecutionException(e.getMessage(), e);
-    } catch (Exception e) {
-      Throwable cause = e.getCause();
-      if (cause instanceof MojoExecutionException) {
-        throw (MojoExecutionException) cause;
-      }
-      if (cause instanceof MojoFailureException) {
-        throw (MojoFailureException) cause;
-      }
-      throw e;
     }
+    return files;
   }
 
   protected abstract void process(CodeFormatters codeFormatters, Path path) throws MojoExecutionException, MojoFailureException;
