@@ -9,6 +9,8 @@ import java.nio.file.Path;
 import java.nio.file.PathMatcher;
 import java.nio.file.SimpleFileVisitor;
 import java.nio.file.attribute.BasicFileAttributes;
+import java.util.List;
+import java.util.function.Predicate;
 import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugin.MojoFailureException;
 import org.apache.maven.plugins.annotations.Parameter;
@@ -28,12 +30,24 @@ public abstract class AbstractFormatMojo extends AbstractModuleMavenGitCodeForma
     PathMatcher pathMatcher = FileSystems.getDefault().getPathMatcher("glob:" + globPattern);
 
     CodeFormatters codeFormatters = collectCodeFormatters();
-    for (Path sourceDir : sourceDirs()) {
-      walk(codeFormatters, sourceDir, pathMatcher);
+    List<Path> sourceDirs = sourceDirs();
+    for (Path sourceDir : sourceDirs) {
+      walk(codeFormatters, sourceDir, pathMatcher::matches);
+    }
+
+    FileGlobPatterns additionallyFormattedFileGlobPatterns =
+        buildAdditionallyFormattedFileGlobPatterns();
+    Predicate<Path> outsideSourceDirs = path -> sourceDirs.stream().noneMatch(path::startsWith);
+    Predicate<Path> additionallyFormatted =
+        outsideSourceDirs
+            .and(additionallyFormattedFileGlobPatterns::matches)
+            .and(pathMatcher::matches);
+    for (Path searchRoot : additionallyFormattedFileGlobPatterns.resolveSearchRoots()) {
+      walk(codeFormatters, searchRoot, additionallyFormatted);
     }
   }
 
-  private void walk(CodeFormatters codeFormatters, Path directoryToWalk, PathMatcher pathMatcher)
+  private void walk(CodeFormatters codeFormatters, Path directoryToWalk, Predicate<Path> filter)
       throws MojoExecutionException, MojoFailureException {
     Path targetDir = targetDir();
     try {
@@ -46,7 +60,7 @@ public abstract class AbstractFormatMojo extends AbstractModuleMavenGitCodeForma
               if (path.startsWith(targetDir)) {
                 return FileVisitResult.CONTINUE;
               }
-              if (!pathMatcher.matches(path)) {
+              if (!filter.test(path)) {
                 return FileVisitResult.CONTINUE;
               }
               try {

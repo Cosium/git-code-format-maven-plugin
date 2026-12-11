@@ -68,6 +68,77 @@ mvn git-code-format:format-code -Dgcf.globPattern=**/*
 mvn git-code-format:validate-code-format -Dgcf.globPattern=**/*
 ```
 
+# Files formatted outside the source roots
+
+By default, only the files of the compile and test source roots (e.g. `src/main/java`) are
+formatted. To format other files as well, list glob patterns in the root pom.xml:
+
+```xml
+      <configuration>
+        <additionallyFormattedFileGlobPatterns>
+          <additionallyFormattedFileGlobPattern>backend/src/main/resources/i18n/*.json</additionallyFormattedFileGlobPattern>
+          <additionallyFormattedFileGlobPattern>frontend/src/app/i18n/*.json</additionallyFormattedFileGlobPattern>
+        </additionallyFormattedFileGlobPatterns>
+      </configuration>
+```
+
+In a project made of a `backend` and a `frontend` module:
+
+```mermaid
+flowchart LR
+  project["project/
+  pom.xml, declaring the patterns"]
+  backend["backend/
+  module"]
+  frontend["frontend/
+  module"]
+  greeter["src/main/java/Greeter.java
+  formatted by the backend module:
+  in a source root"]
+  backendFr["src/main/resources/i18n/fr-FR.json
+  formatted by the root module:
+  matches backend/src/main/resources/i18n/*.json"]
+  application["src/main/resources/application.json
+  left alone"]
+  frontendFr["src/app/i18n/fr-FR.json
+  formatted by the root module:
+  matches frontend/src/app/i18n/*.json"]
+  packageJson["package.json
+  left alone"]
+  nodeModules["node_modules/
+  never walked"]
+
+  project --> backend
+  project --> frontend
+  backend --> greeter
+  backend --> backendFr
+  backend --> application
+  frontend --> frontendFr
+  frontend --> packageJson
+  frontend --> nodeModules
+
+  classDef formatted fill:#d4edda,stroke:#28a745,color:#155724
+  classDef leftAlone fill:#f8f9fa,stroke:#adb5bd,color:#6c757d
+  class greeter,backendFr,frontendFr formatted
+  class application,packageJson,nodeModules leftAlone
+```
+
+- Every module inherits the patterns and resolves them against its own directory. Only the root
+  module finds the files above; in `backend` and `frontend`, the patterns name directories that do
+  not exist. When `includedModules` or `excludedModules` is set, the root module is skipped: write
+  each pattern relative to the module holding its files instead.
+- The matching files go through the pre-commit hook, `format-code` and `validate-code-format`,
+  like those of the source roots. `gcf.globPattern` still narrows the manual goals.
+- The manual goals only walk the leading directories of a pattern that hold no glob special
+  character, e.g. `backend/src/main/resources/i18n`. Start a pattern with such a directory: a
+  pattern like `**/*.json` makes the root module walk the whole project, `node_modules` included.
+- The patterns can also be passed as a comma separated property, which the pom.xml configuration
+  overrides. Maven splits on every comma, so write `docs/*.json,docs/*.yaml` rather than
+  `docs/*.{json,yaml}`:
+  ```console
+  mvn git-code-format:format-code -Dgcf.additionallyFormattedFileGlobPatterns=docs/*.json,docs/*.yaml
+  ```
+
 # Google Java Format
 
 ## Google Java Format options
@@ -105,6 +176,62 @@ The plugin allows you to tweak Google Java Format options :
   </plugins>
 </build>
 ```
+
+# JSON
+
+To format `*.json` files, declare the `json-format` dependency next to (or instead of) `google-java-format`:
+
+```xml
+<build>
+  <plugins>
+    <plugin>
+      <groupId>com.cosium.code</groupId>
+      <artifactId>git-code-format-maven-plugin</artifactId>
+      <version>${git-code-format-maven-plugin.version}</version>
+      <executions>
+        <!-- ... -->
+      </executions>
+      <dependencies>
+        <dependency>
+          <groupId>com.cosium.code</groupId>
+          <artifactId>json-format</artifactId>
+          <version>${git-code-format-maven-plugin.version}</version>
+        </dependency>
+      </dependencies>
+      <configuration>
+        <formatterOptions>
+          <!-- Number of spaces per nesting level. -->
+          <json.indentSize>2</json.indentSize>
+        </formatterOptions>
+      </configuration>
+    </plugin>
+  </plugins>
+</build>
+```
+
+Before:
+```json
+{"greeting":"Bonjour", "price" : 1.50,"tags":["a","b"],
+"empty":{ },"none":[ ],"summer":"\u00e9t\u00e9"}
+```
+
+After:
+```json
+{
+  "greeting": "Bonjour",
+  "price": 1.50,
+  "tags": [
+    "a",
+    "b"
+  ],
+  "empty": {},
+  "none": [],
+  "summer": "été"
+}
+```
+
+JSON files often live outside the source roots: declare them as
+[files formatted outside the source roots](#files-formatted-outside-the-source-roots).
 
 # Custom code formatter
 
