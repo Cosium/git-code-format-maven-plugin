@@ -184,13 +184,28 @@ To format `*.json` files, declare the `json-formatter` dependency next to (or in
 </build>
 ```
 
-Each object entry and array element goes on its own line, a single space follows each `:`, empty
-objects and arrays are written `{}` and `[]`, and the file ends with a line feed. Entry order,
-duplicate names and number literals stay as written. String escapes are rewritten to the minimal
-JSON escaping (e.g. `"\u00e9"` becomes `"é"`). The whole file is formatted, even when only some of
-its lines are staged. A file that is not valid JSON (comments included) fails the formatting.
+Before:
+```json
+{"greeting":"Bonjour", "price" : 1.50,"tags":["a","b"],
+"empty":{ },"none":[ ],"summer":"\u00e9t\u00e9"}
+```
 
-JSON files, such as translation files, often live outside the source roots: declare them as
+After:
+```json
+{
+  "greeting": "Bonjour",
+  "price": 1.50,
+  "tags": [
+    "a",
+    "b"
+  ],
+  "empty": {},
+  "none": [],
+  "summer": "été"
+}
+```
+
+JSON files often live outside the source roots: declare them as
 [files formatted outside the source roots](#files-formatted-outside-the-source-roots).
 
 # Custom code formatter
