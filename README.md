@@ -106,6 +106,44 @@ The plugin allows you to tweak Google Java Format options :
 </build>
 ```
 
+# JSON
+
+To format `*.json` files, declare the `json-formatter` dependency next to (or instead of) `google-java-format`:
+
+```xml
+<build>
+  <plugins>
+    <plugin>
+      <groupId>com.cosium.code</groupId>
+      <artifactId>git-code-format-maven-plugin</artifactId>
+      <version>${git-code-format-maven-plugin.version}</version>
+      <executions>
+        <!-- ... -->
+      </executions>
+      <dependencies>
+        <dependency>
+          <groupId>com.cosium.code</groupId>
+          <artifactId>json-formatter</artifactId>
+          <version>${git-code-format-maven-plugin.version}</version>
+        </dependency>
+      </dependencies>
+      <configuration>
+        <formatterOptions>
+          <!-- Number of spaces per nesting level. -->
+          <json.indentSize>2</json.indentSize>
+        </formatterOptions>
+      </configuration>
+    </plugin>
+  </plugins>
+</build>
+```
+
+Each object entry and array element goes on its own line, a single space follows each `:`, empty
+objects and arrays are written `{}` and `[]`, and the file ends with a line feed. Entry order,
+duplicate names and number literals stay as written. String escapes are rewritten to the minimal
+JSON escaping (e.g. `"\u00e9"` becomes `"é"`). The whole file is formatted, even when only some of
+its lines are staged. A file that is not valid JSON (comments included) fails the formatting.
+
 # Custom code formatter
 
 Thanks to its code formatter SPI, this plugin can execute any code formatter.
